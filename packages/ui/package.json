@@ -1,0 +1,27 @@
+{
+  "name": "@venue-dating/ui",
+  "version": "1.0.0",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "type-check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@venue-dating/types": "workspace:*",
+    "react": "^18.2.0",
+    "react-native": "^0.73.0",
+    "react-native-vector-icons": "^10.0.3",
+    "react-native-elements": "^3.4.3"
+  },
+  "devDependencies": {
+    "@types/react": "^18.2.45",
+    "@types/react-native": "^0.73.0",
+    "typescript": "^5.3.3"
+  },
+  "peerDependencies": {
+    "react": "^18.2.0",
+    "react-native": "^0.73.0"
+  }
+}

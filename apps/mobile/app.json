@@ -1,0 +1,11 @@
+{
+  "expo": {
+    "name": "VenueMatch",
+    "slug": "venue-match",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "plugins": ["expo-router"],
+    "scheme": "venuematch"
+  }
+}

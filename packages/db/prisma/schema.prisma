@@ -1,0 +1,232 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String?   @unique
+  phone         String?   @unique
+  displayName   String
+  avatar        String?
+  bio           String?
+  birthDate     DateTime?
+  gender        Gender?
+  interests     String[]  @default([])
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  lastActiveAt  DateTime?
+
+  // Relations
+  checkIns      CheckIn[]
+  wavesSent     Wave[]    @relation("WaveSender")
+  wavesReceived Wave[]    @relation("WaveReceiver")
+  matchesAsUser1 Match[]  @relation("MatchUser1")
+  matchesAsUser2 Match[]  @relation("MatchUser2")
+  messages      Message[]
+  blocksSent    Block[]   @relation("Blocker")
+  blocksReceived Block[]  @relation("BlockedUser")
+  reportsSent   Report[]  @relation("Reporter")
+  reportsReceived Report[] @relation("ReportedUser")
+  venues        Venue[]   @relation("VenueOwner")
+
+  @@map("users")
+}
+
+model Venue {
+  id             String   @id @default(cuid())
+  name           String
+  description   String?
+  address       String
+  latitude      Float
+  longitude     Float
+  geohash       String
+  category      VenueCategory
+  images        String[] @default([])
+  ownerId       String
+  isActive      Boolean  @default(true)
+  checkInRadius Int      @default(100) // meters
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Relations
+  owner         User       @relation("VenueOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  checkIns      CheckIn[]
+  waves         Wave[]
+  matches       Match[]
+  qrCodes       VenueQRCode[]
+
+  @@index([geohash])
+  @@index([latitude, longitude])
+  @@map("venues")
+}
+
+model CheckIn {
+  id             String   @id @default(cuid())
+  userId         String
+  venueId        String
+  latitude       Float
+  longitude      Float
+  expiresAt      DateTime
+  lastHeartbeat  DateTime @default(now())
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+
+  // Relations
+  user           User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  venue          Venue  @relation(fields: [venueId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, venueId])
+  @@index([expiresAt])
+  @@index([lastHeartbeat])
+  @@map("check_ins")
+}
+
+model Wave {
+  id         String   @id @default(cuid())
+  fromUserId String
+  toUserId   String
+  venueId    String
+  message    String?
+  isRead     Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  // Relations
+  fromUser   User   @relation("WaveSender", fields: [fromUserId], references: [id], onDelete: Cascade)
+  toUser     User   @relation("WaveReceiver", fields: [toUserId], references: [id], onDelete: Cascade)
+  venue      Venue  @relation(fields: [venueId], references: [id], onDelete: Cascade)
+
+  @@unique([fromUserId, toUserId, venueId])
+  @@index([createdAt])
+  @@map("waves")
+}
+
+model Match {
+  id         String   @id @default(cuid())
+  user1Id    String
+  user2Id    String
+  venueId    String
+  matchedAt  DateTime @default(now())
+  isActive   Boolean  @default(true)
+
+  // Relations
+  user1      User   @relation("MatchUser1", fields: [user1Id], references: [id], onDelete: Cascade)
+  user2      User   @relation("MatchUser2", fields: [user2Id], references: [id], onDelete: Cascade)
+  venue      Venue  @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  messages   Message[]
+
+  @@unique([user1Id, user2Id, venueId])
+  @@index([matchedAt])
+  @@map("matches")
+}
+
+model Message {
+  id          String      @id @default(cuid())
+  matchId     String
+  senderId    String
+  content     String
+  messageType MessageType @default(TEXT)
+  isRead      Boolean     @default(false)
+  createdAt   DateTime    @default(now())
+
+  // Relations
+  match       User   @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  sender      User   @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([matchId, createdAt])
+  @@map("messages")
+}
+
+model Block {
+  id            String   @id @default(cuid())
+  blockerId     String
+  blockedUserId String
+  reason        String?
+  createdAt     DateTime @default(now())
+
+  // Relations
+  blocker      User   @relation("Blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blockedUser  User   @relation("BlockedUser", fields: [blockedUserId], references: [id], onDelete: Cascade)
+
+  @@unique([blockerId, blockedUserId])
+  @@map("blocks")
+}
+
+model Report {
+  id            String        @id @default(cuid())
+  reporterId    String
+  reportedUserId String
+  reason        ReportReason
+  description   String?
+  status        ReportStatus  @default(PENDING)
+  createdAt     DateTime      @default(now())
+  resolvedAt    DateTime?
+
+  // Relations
+  reporter     User   @relation("Reporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  reportedUser User   @relation("ReportedUser", fields: [reportedUserId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+  @@index([createdAt])
+  @@map("reports")
+}
+
+model VenueQRCode {
+  id        String   @id @default(cuid())
+  venueId   String
+  code      String   @unique
+  isActive  Boolean  @default(true)
+  expiresAt DateTime?
+  createdAt DateTime @default(now())
+
+  // Relations
+  venue     Venue   @relation(fields: [venueId], references: [id], onDelete: Cascade)
+
+  @@index([code])
+  @@map("venue_qr_codes")
+}
+
+// Enums
+enum Gender {
+  MALE
+  FEMALE
+  NON_BINARY
+  PREFER_NOT_TO_SAY
+}
+
+enum VenueCategory {
+  BAR
+  RESTAURANT
+  CAFE
+  CLUB
+  GYM
+  OTHER
+}
+
+enum MessageType {
+  TEXT
+  IMAGE
+  LOCATION
+}
+
+enum ReportReason {
+  INAPPROPRIATE
+  SPAM
+  FAKE
+  HARASSMENT
+  OTHER
+}
+
+enum ReportStatus {
+  PENDING
+  REVIEWED
+  RESOLVED
+  DISMISSED
+}
